@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bíblia 365 — Jovens 2027</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="icone-180.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icone-512.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icone-180.png">
+  <meta name="apple-mobile-web-app-title" content="Bíblia 365">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <style>
+    :root {
+      --bg: #f6f7fb; --surface: #ffffff; --surface-alt: #eef1f7; --text: #18202c;
+      --muted: #5d6a7e; --primary: #2563eb; --primary-hover: #1d4ed8; --success: #16a34a;
+      --danger: #dc2626; --border: #dce2ec; --radius: 14px; --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a; --surface: #1e293b; --surface-alt: #273549; --text: #f1f5f9;
+      --muted: #94a3b8; --primary: #3b82f6; --primary-hover: #60a5fa; --success: #22c55e;
+      --danger: #ef4444; --border: #334155; --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding: 16px; min-height: 100vh; }
+    .container { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    header, .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header h1 { font-size: 1.35rem; font-weight: 700; }
+    header p, .muted { color: var(--muted); font-size: 0.88rem; }
+    .card { display: flex; flex-direction: column; gap: 14px; }
+    .card-header, .reading-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .controls-row, .chips { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button, select, input, textarea { font: inherit; color: var(--text); background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; }
+    .btn { cursor: pointer; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+    .progress-bar-wrap { width: 100%; height: 10px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: var(--success); width: 0%; transition: width 0.25s ease; }
+    .reading-list, .history-list { display: flex; flex-direction: column; gap: 10px; }
+    .reading-left { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .reading-ref { font-weight: 600; }
+    .reading-ref.done { text-decoration: line-through; color: var(--muted); }
+    .chip { border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer; }
+    textarea { width: 100%; min-height: 110px; resize: vertical; }
+    .status-ok { color: var(--success); font-weight: 600; }
+    .status-err { color: var(--danger); font-weight: 600; }
+    .history-item { padding: 10px 12px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; font-size: 0.86rem; }
+    .days-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+    .day-cell { padding: 8px 4px; text-align: center; font-weight: 600; cursor: pointer; position: relative; }
+    .day-cell.active { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); }
+    .day-cell.done { background: rgba(22, 163, 74, 0.16); border-color: var(--success); color: var(--success); }
+    .note-dot { width: 6px; height: 6px; background: var(--primary); border-radius: 50%; position: absolute; top: 4px; right: 4px; }
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 8px 0 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="app-banner" style="width: 100%; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); height: 180px;">
+      <img src="capa.jpg" alt="Capa Bíblia Sagrada" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+    </div>
+    <header>
+      <div>
+        <h1>Bíblia 365 — Jovens 2027</h1>
+        <p>Plano anual de leitura, anotações particulares e mural de dúvidas</p>
+      </div>
+      <div class="controls-row">
+        <select id="versionSelect" aria-label="Tradução da Bíblia">
+          <option value="ARC">ARC (Almeida Revista e Corrigida)</option>
+          <option value="NVI">NVI (Nova Versão Internacional)</option>
+          <option value="ACF">ACF (Almeida Corrigida Fiel)</option>
+        </select>
+        <button class="btn" id="themeToggle" type="button">Tema</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Progresso Anual</h2>
+        <span class="muted" id="progressLabel">0% concluído</span>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+      <div class="controls-row">
+        <label class="muted" for="datePicker">Data:</label>
+        <input type="date" id="datePicker" min="2027-01-01" max="2027-12-31" />
+        <button class="btn btn-sm" id="prevDayBtn" type="button">← Anterior</button>
+        <button class="btn btn-sm" id="nextDayBtn" type="button">Próximo →</button>
+      </div>
+      <div class="days-grid" id="daysGrid" aria-label="Dias do mês"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 id="dayTitle">Leituras do Dia</h2>
+        <span class="muted" id="dayDateLabel"></span>
+      </div>
+      <div class="reading-list" id="readingList"></div>
+      <p class="muted">Os links abrem a busca diretamente no YouVersion na tradução selecionada (ARC, NVI ou ACF).</p>
+    </section>
+
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Para Ir Mais Fundo</h2>
+        <div class="controls-row">
+          <button class="btn btn-sm btn-primary" id="filterDayStudiesBtn" type="button">Do dia</button>
+          <button class="btn btn-sm" id="filterAllStudiesBtn" type="button">Todos</button>
+        </div>
+      </div>
+      <div class="history-list" id="studiesList">
+        <p class="muted">Carregando conteúdos...</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Minhas Anotações do Dia</h2>
+        <span class="muted" id="noteSavedAt">Salvo localmente</span>
+      </div>
+      <div class="chips" id="noteChips">
+        <button class="chip" type="button" data-prompt="O que mais chamou atenção?">O que chamou atenção?</button>
+        <button class="chip" type="button" data-prompt="Aplicação prática para hoje:">Aplicação prática</button>
+        <button class="chip" type="button" data-prompt="Oração / pedido:">Oração</button>
+      </div>
+      <textarea id="noteInput" placeholder="Escreva suas reflexões particulares sobre a leitura de hoje..."></textarea>
+      <div class="controls-row">
+        <button class="btn btn-primary btn-sm" id="shareNoteBtn" type="button">Compartilhar anotação</button>
+        <button class="btn btn-sm" id="copyNoteBtn" type="button">Copiar</button>
+        <button class="btn btn-danger btn-sm" id="clearNoteBtn" type="button">Limpar</button>
+        <span id="noteStatus"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Mural de Dúvidas do Dia (Anônimo)</h2>
+        <span class="muted">Enviado sem identificação de nome</span>
+      </div>
+      <div class="controls-row">
+        <label class="muted" for="questionPassage">Passagem:</label>
+        <select id="questionPassage"></select>
+      </div>
+      <textarea id="questionInput" placeholder="Tem alguma dúvida sobre o texto de hoje? Escreva aqui para conversarmos no encontro..."></textarea>
+      <div class="controls-row">
+        <button class="btn btn-primary" id="sendQuestionBtn" type="button">Enviar dúvida</button>
+        <span id="questionStatus"></span>
+      </div>
+      <div>
+        <p class="muted"><strong>Dúvidas enviadas neste dispositivo:</strong></p>
+        <div class="history-list" id="questionHistory"></div>
+      </div>
+    </section>
+
+    <footer>Bíblia 365 — Jovens 2027 • Suas anotações ficam salvas apenas no seu aparelho.</footer>
+  </div>
+
+  <script>
+    const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwYEibQ0kfmdo3Sa-IDATghr-cy36kmjiCnpOYtsTB83sUoQd6Hh6_UhvV5nDjvtvBy/exec";
+    const PLAN_NAME = "Biblia 365 Jovens 2027";
+    const STORAGE_KEYS = {
+      theme: "biblia365_jovens_2027_theme",
+      version: "biblia365_jovens_2027_version",
+      progress: "biblia365_jovens_2027_progress",
+      notes: "biblia365_jovens_2027_notes",
+      questions: "biblia365_jovens_2027_questions",
+      studiesCache: "biblia365_jovens_2027_studies_cache"
+    };
+    const YOUVERSION_VERSION_ID = { ARC: "212", NVI: "129", ACF: "1930" };
+
+    const PLAN_DATA = {
+      1: {
+        1:  ["Lc 5.27-39",  "Gn 1-2",          "Sl 1"],
+        2:  ["Lc 6.1-26",   "Gn 3-5",          "Sl 2"],
+        3:  ["Lc 6.27-49",  "Gn 6-7",          "Sl 3"],
+        4:  ["Lc 7.1-17",   "Gn 8-10",         "Sl 4"],
+        5:  ["Lc 7.18-50",  "Gn 11",           "Sl 5"],
+        6:  ["Lc 8.1-25",   "Gn 12",           "Sl 6"],
+        7:  ["Lc 8.26-56",  "Gn 13-14",        "Sl 7"],
+        8:  ["Lc 9.1-27",   "Gn 15",           "Sl 8"],
+        9:  ["Lc 9.28-62",  "Gn 16",           "Sl 9"],
+        10: ["Lc 10.1-20",  "Gn 17",           "Sl 10"],
+        11: ["Lc 10.21-42", "Gn 18",           "Sl 11"],
+        12: ["Lc 11.1-28",  "Gn 19",           "Sl 12"],
+        13: ["Lc 11.29-54", "Gn 20",           "Sl 13"],
+        14: ["Lc 12.1-31",  "Gn 21",           "Sl 14"],
+        15: ["Lc 12.32-59", "Gn 22",           "Sl 15"],
+        16: ["Lc 13.1-17",  "Gn 23",           "Sl 16"],
+        17: ["Lc 13.18-35", "Gn 24",           "Sl 17"],
+        18: ["Lc 14.1-24",  "Gn 25",           "Sl 18"],
+        19: ["Lc 14.25-35", "Gn 26",           "Sl 19"],
+        20: ["Lc 15",       "Gn 27.1-45",      "Sl 20"],
+        21: ["Lc 16",       "Gn 27.46-28.22",  "Sl 21"],
+        22: ["Lc 17",       "Gn 29.1-30",      "Sl 22"],
+        23: ["Lc 18.1-17",  "Gn 29.31-30.43",  "Sl 23"],
+        24: ["Lc 18.18-43", "Gn 31",           "Sl 24"],
+        25: ["Lc 19.1-27",  "Gn 32-33",        "Sl 25"],
+        26: ["Lc 19.28-48", "Gn 34",           "Sl 26"],
+        27: ["Lc 20.1-26",  "Gn 35-36",        "Sl 27"],
+        28: ["Lc 20.27-47", "Gn 37",           "Sl 28"],
+        29: ["Lc 21",       "Gn 38",           "Sl 29"],
+        30: ["Lc 22.1-38",  "Gn 39",           "Sl 30"],
+        31: ["Lc 22.39-71", "Gn 40",           "Sl 31"]
+      },
+      2: {
+        1:  ["Lc 23.1-25",     "Gn 41",           "Sl 32"],
+        2:  ["Lc 23.26-56",    "Gn 42",           "Sl 33"],
+        3:  ["Lc 24.1-12",     "Gn 43",           "Sl 34"],
+        4:  ["Lc 24.13-53",    "Gn 44",           "Sl 35"],
+        5:  ["Hb 1",           "Gn 45.1-46.27",   "Sl 36"],
+        6:  ["Hb 2",           "Gn 46.28-47.31",  "Sl 37"],
+        7:  ["Hb 3.1-4.13",    "Gn 48",           "Sl 38"],
+        8:  ["Hb 4.14-6.12",   "Gn 49-50",        "Sl 39"],
+        9:  ["Hb 6.13-20",     "Êx 1-2",          "Sl 40"],
+        10: ["Hb 7",           "Êx 3-4",          "Sl 41"],
+        11: ["Hb 8",           "Êx 5.1-6.27",     "Pv 1"],
+        12: ["Hb 9.1-22",      "Êx 6.28-8.32",    "Pv 2"],
+        13: ["Hb 9.23-10.18",  "Êx 9-10",         "Pv 3"],
+        14: ["Hb 10.19-39",    "Êx 11-12",        "Pv 4"],
+        15: ["Hb 11.1-21",     "Êx 13-14",        "Pv 5"],
+        16: ["Hb 11.22-40",    "Êx 15",           "Pv 6.1-7.5"],
+        17: ["Hb 12",          "Êx 16-17",        "Pv 7.6-27"],
+        18: ["Hb 13",          "Êx 18-19",        "Pv 8"],
+        19: ["Mt 1",           "Êx 20-21",        "Pv 9"],
+        20: ["Mt 2",           "Êx 22-23",        "Pv 10"],
+        21: ["Mt 3",           "Êx 24",           "Pv 11"],
+        22: ["Mt 4",           "Êx 25-27",        "Pv 12"],
+        23: ["Mt 5.1-20",      "Êx 28-29",        "Pv 13"],
+        24: ["Mt 5.21-48",     "Êx 30-32",        "Pv 14"],
+        25: ["Mt 6.1-18",      "Êx 33-34",        "Pv 15"],
+        26: ["Mt 6.19-34",     "Êx 35-36",        "Pv 16"],
+        27: ["Mt 7",           "Êx 37-38",        "Pv 17"],
+        28: ["Mt 8.1-13",      "Êx 39-40",        "Pv 18"]
+      },
+      3: {
+        1:  ["Mt 8.14-34",    "Lv 1-2",          "Pv 19"],
+        2:  ["Mt 9.1-17",     "Lv 3-4",          "Pv 20"],
+        3:  ["Mt 9.18-38",    "Lv 5-6",          "Pv 21"],
+        4:  ["Mt 10.1-25",    "Lv 7-8",          "Pv 22"],
+        5:  ["Mt 10.26-42",   "Lv 9-10",         "Pv 23"],
+        6:  ["Mt 11.1-19",    "Lv 11-12",        "Pv 24"],
+        7:  ["Mt 11.20-30",   "Lv 13",           "Pv 25"],
+        8:  ["Mt 12.1-21",    "Lv 14",           "Pv 26"],
+        9:  ["Mt 12.22-50",   "Lv 15-16",        "Pv 27"],
+        10: ["Mt 13.1-23",    "Lv 17-18",        "Pv 28"],
+        11: ["Mt 13.24-58",   "Lv 19",           "Pv 29"],
+        12: ["Mt 14.1-21",    "Lv 20-21",        "Pv 30"],
+        13: ["Mt 14.22-36",   "Lv 22-23",        "Pv 31"],
+        14: ["Mt 15.1-20",    "Lv 24-25",        "Ec 1.1-11"],
+        15: ["Mt 15.21-39",   "Lv 26-27",        "Ec 1.12-2.26"],
+        16: ["Mt 16",         "Nm 1-2",          "Ec 3.1-15"],
+        17: ["Mt 17",         "Nm 3-4",          "Ec 3.16-4.16"],
+        18: ["Mt 18.1-17",    "Nm 5-6",          "Ec 5"],
+        19: ["Mt 18.18-35",   "Nm 7-8",          "Ec 6"],
+        20: ["Mt 19.1-15",    "Nm 9-10",         "Ec 7"],
+        21: ["Mt 19.16-30",   "Nm 11-12",        "Ec 8"],
+        22: ["Mt 20.1-16",    "Nm 13-14",        "Ec 9.1-12"],
+        23: ["Mt 20.17-34",   "Nm 15-16",        "Ec 9.13-10.20"],
+        24: ["Mt 21.1-27",    "Nm 17-18",        "Ec 11.1-8"],
+        25: ["Mt 21.28-46",   "Nm 19-20",        "Ec 11.9-12.14"],
+        26: ["Mt 22.1-22",    "Nm 21",           "Ct 1.1-2.7"],
+        27: ["Mt 22.23-46",   "Nm 22.1-40",      "Ct 2.8-3.5"],
+        28: ["Mt 23.1-12",    "Nm 22.41-23.26",  "Ct 3.6-5.1"],
+        29: ["Mt 23.13-39",   "Nm 23.27-24.25",  "Ct 5.2-6.3"],
+        30: ["Mt 24.1-31",    "Nm 25-27",        "Ct 6.4-8.4"],
+        31: ["Mt 24.32-51",   "Nm 28-29",        "Ct 8.5-14"]
+      },
+      4: {
+        1:  ["Mt 25.1-30",    "Nm 30-31",        "Jó 1"],
+        2:  ["Mt 25.31-46",   "Nm 32-34",        "Jó 2"],
+        3:  ["Mt 26.1-25",    "Nm 35-36",        "Jó 3"],
+        4:  ["Mt 26.26-46",   "Dt 1-2",          "Jó 4"],
+        5:  ["Mt 26.47-75",   "Dt 3-4",          "Jó 5"],
+        6:  ["Mt 27.1-31",    "Dt 5-6",          "Jó 6"],
+        7:  ["Mt 27.32-66",   "Dt 7-8",          "Jó 7"],
+        8:  ["Mt 28",         "Dt 9-10",         "Jó 8"],
+        9:  ["At 1",          "Dt 11-12",        "Jó 9"],
+        10: ["At 2.1-13",     "Dt 13-14",        "Jó 10"],
+        11: ["At 2.14-47",    "Dt 15-16",        "Jó 11"],
+        12: ["At 3",          "Dt 17-18",        "Jó 12"],
+        13: ["At 4.1-22",     "Dt 19-20",        "Jó 13"],
+        14: ["At 4.23-37",    "Dt 21-22",        "Jó 14"],
+        15: ["At 5.1-16",     "Dt 23-24",        "Jó 15"],
+        16: ["At 5.17-42",    "Dt 25-27",        "Jó 16"],
+        17: ["At 6",          "Dt 28",           "Jó 17"],
+        18: ["At 7.1-22",     "Dt 29-30",        "Jó 18"],
+        19: ["At 7.23-8.1",   "Dt 31-32",        "Jó 19"],
+        20: ["At 8.1-25",     "Dt 33-34",        "Jó 20"],
+        21: ["At 8.26-40",    "Js 1-2",          "Jó 21"],
+        22: ["At 9.1-25",     "Js 3.1-5.1",      "Jó 22"],
+        23: ["At 9.26-43",    "Js 5.2-6.27",     "Jó 23"],
+        24: ["At 10.1-33",    "Js 7-8",          "Jó 24"],
+        25: ["At 10.34-48",   "Js 9-10",         "Jó 25"],
+        26: ["At 11.1-18",    "Js 11-12",        "Jó 26"],
+        27: ["At 11.19-30",   "Js 13-14",        "Jó 27"],
+        28: ["At 12",         "Js 15-17",        "Jó 28"],
+        29: ["At 13.1-25",    "Js 18-19",        "Jó 29"],
+        30: ["At 13.26-52",   "Js 20-21",        "Jó 30"]
+      },
+      5: {
+        1:  ["At 14",         "Js 22",            "Jó 31"],
+        2:  ["At 15.1-21",    "Js 23-24",         "Jó 32"],
+        3:  ["At 15.22-41",   "Jz 1",             "Jó 33"],
+        4:  ["At 16.1-15",    "Jz 2-3",           "Jó 34"],
+        5:  ["At 16.16-40",   "Jz 4-5",           "Jó 35"],
+        6:  ["At 17.1-15",    "Jz 6",             "Jó 36"],
+        7:  ["At 17.16-34",   "Jz 7-8",           "Jó 37"],
+        8:  ["At 18",         "Jz 9",             "Jó 38"],
+        9:  ["At 19.1-20",    "Jz 10.1-11.33",    "Jó 39"],
+        10: ["At 19.21-41",   "Jz 11.34-12.15",   "Jó 40"],
+        11: ["At 20.1-16",    "Jz 13",            "Jó 41"],
+        12: ["At 20.17-38",   "Jz 14-15",         "Jó 42"],
+        13: ["At 21.1-36",    "Jz 16",            "Sl 42"],
+        14: ["At 21.37-22.29","Jz 17-18",         "Sl 43"],
+        15: ["At 22.30-23.22","Jz 19",            "Sl 44"],
+        16: ["At 23.23-24.9", "Jz 20",            "Sl 45"],
+        17: ["At 24.10-27",   "Jz 21",            "Sl 46"],
+        18: ["At 25",         "Rt 1-2",           "Sl 47"],
+        19: ["At 26.1-18",    "Rt 3-4",           "Sl 48"],
+        20: ["At 26.19-32",   "1Sm 1.1-2.11",     "Sl 49"],
+        21: ["At 27.1-12",    "1Sm 2.12-36",      "Sl 50"],
+        22: ["At 27.13-44",   "1Sm 3",            "Sl 51"],
+        23: ["At 28.1-15",    "1Sm 4-5",          "Sl 52"],
+        24: ["At 28.16-31",   "1Sm 6-7",          "Sl 53"],
+        25: ["Rm 1.1-15",     "1Sm 8",            "Sl 54"],
+        26: ["Rm 1.16-32",    "1Sm 9.1-10.16",    "Sl 55"],
+        27: ["Rm 2.1-3.8",    "1Sm 10.17-11.15",  "Sl 56"],
+        28: ["Rm 3.9-31",     "1Sm 12",           "Sl 57"],
+        29: ["Rm 4",          "1Sm 13",           "Sl 58"],
+        30: ["Rm 5",          "1Sm 14",           "Sl 59"],
+        31: ["Rm 6",          "1Sm 15",           "Sl 60"]
+      },
+      6: {
+        1:  ["Rm 7",          "1Sm 16",           "Sl 61"],
+        2:  ["Rm 8",          "1Sm 17.1-54",      "Sl 62"],
+        3:  ["Rm 9.1-29",     "1Sm 17.55-18.30",  "Sl 63"],
+        4:  ["Rm 9.30-10.21", "1Sm 19",           "Sl 64"],
+        5:  ["Rm 11.1-24",    "1Sm 20",           "Sl 65"],
+        6:  ["Rm 11.25-36",   "1Sm 21-22",        "Sl 66"],
+        7:  ["Rm 12",         "1Sm 23-24",        "Sl 67"],
+        8:  ["Rm 13",         "1Sm 25",           "Sl 68"],
+        9:  ["Rm 14",         "1Sm 26",           "Sl 69"],
+        10: ["Rm 15.1-13",    "1Sm 27-28",        "Sl 70"],
+        11: ["Rm 15.14-33",   "1Sm 29-31",        "Sl 71"],
+        12: ["Rm 16",         "2Sm 1",            "Sl 72"],
+        13: ["Mc 1.1-20",     "2Sm 2.1-3.1",      "Dn 1"],
+        14: ["Mc 1.21-45",    "2Sm 3.2-39",       "Dn 2.1-23"],
+        15: ["Mc 2",          "2Sm 4-5",          "Dn 2.24-49"],
+        16: ["Mc 3.1-19",     "2Sm 6",            "Dn 3"],
+        17: ["Mc 3.20-35",    "2Sm 7-8",          "Dn 4"],
+        18: ["Mc 4.1-20",     "2Sm 9-10",         "Dn 5"],
+        19: ["Mc 4.21-41",    "2Sm 11-12",        "Dn 6"],
+        20: ["Mc 5.1-20",     "2Sm 13",           "Dn 7"],
+        21: ["Mc 5.21-43",    "2Sm 14",           "Dn 8"],
+        22: ["Mc 6.1-29",     "2Sm 15",           "Dn 9"],
+        23: ["Mc 6.30-56",    "2Sm 16",           "Dn 10.1-11.2"],
+        24: ["Mc 7.1-13",     "2Sm 17",           "Dn 11.2-20"],
+        25: ["Mc 7.14-37",    "2Sm 18",           "Dn 11.21-45"],
+        26: ["Mc 8.1-21",     "2Sm 19",           "Dn 12"],
+        27: ["Mc 8.22-9.1",   "2Sm 20-21",        "Os 1.1-2.1"],
+        28: ["Mc 9.2-50",     "2Sm 22",           "Os 2.2-23"],
+        29: ["Mc 10.1-31",    "2Sm 23",           "Os 3"],
+        30: ["Mc 10.32-52",   "2Sm 24",           "Os 4.1-10"]
+      },
+      7: {
+        1:  ["Mc 11.1-14",    "1Rs 1",            "Os 4.11-5.3"],
+        2:  ["Mc 11.15-33",   "1Rs 2",            "Os 5.4-15"],
+        3:  ["Mc 12.1-27",    "1Rs 3",            "Os 6.1-7.2"],
+        4:  ["Mc 12.28-44",   "1Rs 4-5",          "Os 7.3-16"],
+        5:  ["Mc 13.1-13",    "1Rs 6",            "Os 8"],
+        6:  ["Mc 13.14-37",   "1Rs 7",            "Os 9.1-16"],
+        7:  ["Mc 14.1-31",    "1Rs 8",            "Os 9.17-10.15"],
+        8:  ["Mc 14.32-72",   "1Rs 9",            "Os 11.1-11"],
+        9:  ["Mc 15.1-20",    "1Rs 10",           "Os 11.12-12.14"],
+        10: ["Mc 15.21-47",   "1Rs 11",           "Os 13"],
+        11: ["Mc 16",         "1Rs 12.1-31",      "Os 14"],
+        12: ["1Co 1.1-17",    "1Rs 12.32-13.34",  "Jl 1"],
+        13: ["1Co 1.18-31",   "1Rs 14",           "Jl 2.1-11"],
+        14: ["1Co 2",         "1Rs 15.1-32",      "Jl 2.12-32"],
+        15: ["1Co 3",         "1Rs 15.33-16.34",  "Jl 3"],
+        16: ["1Co 4",         "1Rs 17",           "Am 1"],
+        17: ["1Co 5",         "1Rs 18",           "Am 2.1-3.2"],
+        18: ["1Co 6",         "1Rs 19",           "Am 3.3-4.3"],
+        19: ["1Co 7.1-24",    "1Rs 20",           "Am 4.4-13"],
+        20: ["1Co 7.25-40",   "1Rs 21",           "Am 5"],
+        21: ["1Co 8",         "1Rs 22",           "Am 6"],
+        22: ["1Co 9",         "2Rs 1-2",          "Am 7"],
+        23: ["1Co 10",        "2Rs 3",            "Am 8"],
+        24: ["1Co 11.1-16",   "2Rs 4",            "Am 9"],
+        25: ["1Co 11.17-34",  "2Rs 5",            "Ob"],
+        26: ["1Co 12",        "2Rs 6.1-7.2",      "Jn 1"],
+        27: ["1Co 13",        "2Rs 7.3-20",       "Jn 2"],
+        28: ["1Co 14.1-25",   "2Rs 8",            "Jn 3"],
+        29: ["1Co 14.26-40",  "2Rs 9",            "Jn 4"],
+        30: ["1Co 15.1-34",   "2Rs 10",           "Mq 1"],
+        31: ["1Co 15.35-58",  "2Rs 11",           "Mq 2"]
+      },
+      8: {
+        1:  ["1Co 16",        "2Rs 12-13",        "Mq 3"],
+        2:  ["2Co 1.1-2.4",   "2Rs 14",           "Mq 4.1-5.1"],
+        3:  ["2Co 2.5-3.18",  "2Rs 15-16",        "Mq 5.2-15"],
+        4:  ["2Co 4.1-5.10",  "2Rs 17",           "Mq 6"],
+        5:  ["2Co 5.11-6.13", "2Rs 18",           "Mq 7"],
+        6:  ["2Co 6.14-7.16", "2Rs 19",           "Na 1"],
+        7:  ["2Co 8",         "2Rs 20-21",        "Na 2"],
+        8:  ["2Co 9",         "2Rs 22.1-23.34",   "Na 3"],
+        9:  ["2Co 10",        "2Rs 23.35-24.20",  "Hc 1"],
+        10: ["2Co 11",        "2Rs 25",           "Hc 2"],
+        11: ["2Co 12",        "1Cr 1-2",          "Hc 3"],
+        12: ["2Co 13",        "1Cr 3-4",          "Sf 1"],
+        13: ["Jo 1.1-18",     "1Cr 5-6",          "Sf 2"],
+        14: ["Jo 1.19-34",    "1Cr 7-8",          "Sf 3"],
+        15: ["Jo 1.35-51",    "1Cr 9",            "Ag 1-2"],
+        16: ["Jo 2",          "1Cr 10-11",        "Zc 1"],
+        17: ["Jo 3.1-21",     "1Cr 12",           "Zc 2"],
+        18: ["Jo 3.22-36",    "1Cr 13-14",        "Zc 3"],
+        19: ["Jo 4.1-26",     "1Cr 15.1-16.7",    "Zc 4"],
+        20: ["Jo 4.27-42",    "1Cr 16.8-43",      "Zc 5"],
+        21: ["Jo 5.1-18",     "1Cr 17",           "Zc 6"],
+        22: ["Jo 5.19-47",    "1Cr 18-19",        "Zc 7"],
+        23: ["Jo 6.1-24",     "1Cr 20-21",        "Zc 8"],
+        24: ["Jo 6.25-59",    "1Cr 22-23",        "Zc 9"],
+        25: ["Jo 6.60-71",    "1Cr 24",           "Zc 10"],
+        26: ["Jo 7.1-24",     "1Cr 25-26",        "Zc 11"],
+        27: ["Jo 7.25-52",    "1Cr 27-28",        "Zc 12"],
+        28: ["Jo 8.1-20",     "1Cr 29",           "Zc 13"],
+        29: ["Jo 8.21-47",    "2Cr 1.1-2.16",     "Zc 14"],
+        30: ["Jo 8.48-59",    "2Cr 2.17-5.1",     "Ml 1.1-2.9"],
+        31: ["Jo 9.1-23",     "2Cr 5.2-14",       "Ml 2.10-16"]
+      },
+      9: {
+        1:  ["Jo 9.24-41",    "2Cr 7",            "Ml 4"],
+        2:  ["Jo 10.1-21",    "2Cr 8",            "Sl 73"],
+        3:  ["Jo 10.22-42",   "2Cr 9",            "Sl 74"],
+        4:  ["Jo 11.1-27",    "2Cr 10-11",        "Sl 75"],
+        5:  ["Jo 11.28-57",   "2Cr 12-13",        "Sl 76"],
+        6:  ["Jo 12.1-26",    "2Cr 14-15",        "Sl 77"],
+        7:  ["Jo 12.27-50",   "2Cr 16-17",        "Sl 78.1-20"],
+        8:  ["Jo 13.1-20",    "2Cr 18",           "Sl 78.21-37"],
+        9:  ["Jo 13.21-38",   "2Cr 19",           "Sl 78.38-55"],
+        10: ["Jo 14.1-14",    "2Cr 20.1-21.1",    "Sl 78.56-72"],
+        11: ["Jo 14.15-31",   "2Cr 21.2-22.12",   "Sl 79"],
+        12: ["Jo 15.1-16.4",  "2Cr 23",           "Sl 80"],
+        13: ["Jo 16.4-33",    "2Cr 24",           "Sl 81"],
+        14: ["Jo 17",         "2Cr 25",           "Sl 82"],
+        15: ["Jo 18.1-18",    "2Cr 26",           "Sl 83"],
+        16: ["Jo 18.19-38",   "2Cr 27-28",        "Sl 84"],
+        17: ["Jo 18.38-19.16","2Cr 29",           "Sl 85"],
+        18: ["Jo 19.16-42",   "2Cr 30",           "Sl 86"],
+        19: ["Jo 20.1-18",    "2Cr 31",           "Sl 87"],
+        20: ["Jo 20.19-31",   "2Cr 32",           "Sl 88"],
+        21: ["Jo 21",         "2Cr 33",           "Sl 89.1-18"],
+        22: ["1Jo 1",         "2Cr 34",           "Sl 89.19-37"],
+        23: ["1Jo 2",         "2Cr 35",           "Sl 89.38-52"],
+        24: ["1Jo 3",         "2Cr 36",           "Sl 90"],
+        25: ["1Jo 4",         "Ed 1-2",           "Sl 91"],
+        26: ["1Jo 5",         "Ed 3-4",           "Sl 92"],
+        27: ["2Jo",           "Ed 5-6",           "Sl 93"],
+        28: ["3Jo",           "Ed 7-8",           "Sl 94"],
+        29: ["Jd",            "Ed 9-10",          "Sl 95"],
+        30: ["Jd",            "Ed 9-10",          "Sl 95"]
+      },
+      10: {
+        1:  ["Ap 1",          "Ne 1-2",           "Sl 96"],
+        2:  ["Ap 2",          "Ne 3",             "Sl 97"],
+        3:  ["Ap 3",          "Ne 4",             "Sl 98"],
+        4:  ["Ap 4",          "Ne 5.1-7.3",       "Sl 99"],
+        5:  ["Ap 5",          "Ne 7.4-8.12",      "Sl 100"],
+        6:  ["Ap 6",          "Ne 8.13-9.37",     "Sl 101"],
+        7:  ["Ap 7",          "Ne 9.38-10.39",    "Sl 102"],
+        8:  ["Ap 8",          "Ne 11",            "Sl 103"],
+        9:  ["Ap 9",          "Ne 12",            "Sl 104.1-23"],
+        10: ["Ap 10",         "Ne 13",            "Sl 104.24-35"],
+        11: ["Ap 11",         "Et 1",             "Sl 105.1-25"],
+        12: ["Ap 12",         "Et 2",             "Sl 105.26-45"],
+        13: ["Ap 13",         "Et 3-4",           "Sl 106.1-23"],
+        14: ["Ap 14",         "Et 5.1-6.13",      "Sl 106.24-48"],
+        15: ["Ap 15",         "Et 6.14-8.17",     "Sl 107.1-22"],
+        16: ["Ap 16",         "Et 9-10",          "Sl 107.23-43"],
+        17: ["Ap 17",         "Is 1-2",           "Sl 108"],
+        18: ["Ap 18",         "Is 3-4",           "Sl 109.1-19"],
+        19: ["Ap 19",         "Is 5-6",           "Sl 109.20-31"],
+        20: ["Ap 20",         "Is 7-8",           "Sl 110"],
+        21: ["Ap 21-22",      "Is 9-10",          "Sl 111"],
+        22: ["1Ts 1",         "Is 11-13",         "Sl 112"],
+        23: ["1Ts 2.1-16",    "Is 14-16",         "Sl 113"],
+        24: ["1Ts 2.17-3.13", "Is 17-19",         "Sl 114"],
+        25: ["1Ts 4",         "Is 20-22",         "Sl 115"],
+        26: ["1Ts 5",         "Is 23-24",         "Sl 116"],
+        27: ["2Ts 1",         "Is 25-26",         "Sl 117"],
+        28: ["2Ts 2",         "Is 27-28",         "Sl 118"],
+        29: ["2Ts 3",         "Is 29-30",         "Sl 119.1-32"],
+        30: ["1Tm 1",         "Is 31-33",         "Sl 119.33-64"],
+        31: ["1Tm 2",         "Is 34-35",         "Sl 119.65-96"]
+      },
+      11: {
+        1:  ["1Tm 3",         "Is 36-37",         "Sl 119.97-120"],
+        2:  ["1Tm 4",         "Is 38-39",         "Sl 119.121-144"],
+        3:  ["1Tm 5.1-20",    "Jr 1-2",           "Sl 119.145-176"],
+        4:  ["1Tm 5.21-6.21", "Jr 3-4",           "Sl 120"],
+        5:  ["2Tm 1",         "Jr 5-6",           "Sl 121"],
+        6:  ["2Tm 2",         "Jr 7-8",           "Sl 122"],
+        7:  ["2Tm 3",         "Jr 9-10",          "Sl 123"],
+        8:  ["2Tm 4",         "Jr 11-12",         "Sl 124"],
+        9:  ["Tt 1",          "Jr 13-14",         "Sl 125"],
+        10: ["Tt 2",          "Jr 15-16",         "Sl 126"],
+        11: ["Tt 3",          "Jr 17-18",         "Sl 127"],
+        12: ["Fm",            "Jr 19-20",         "Sl 128"],
+        13: ["Tg 1",          "Jr 21-22",         "Sl 129"],
+        14: ["Tg 2",          "Jr 23-24",         "Sl 130"],
+        15: ["Tg 3",          "Jr 25-26",         "Sl 131"],
+        16: ["Tg 4",          "Jr 27-28",         "Sl 132"],
+        17: ["Tg 5",          "Jr 29-30",         "Sl 133"],
+        18: ["1Pe 1",         "Jr 31-32",         "Sl 134"],
+        19: ["1Pe 2",         "Jr 33-34",         "Sl 135"],
+        20: ["1Pe 3",         "Jr 35-36",         "Sl 136"],
+        21: ["1Pe 4",         "Jr 37-38",         "Sl 137"],
+        22: ["1Pe 5",         "Jr 39-40",         "Sl 138"],
+        23: ["2Pe 1",         "Jr 41-42",         "Sl 139"],
+        24: ["2Pe 2",         "Jr 43-44",         "Sl 140"],
+        25: ["2Pe 3",         "Jr 45-46",         "Sl 141"],
+        26: ["Gl 1",          "Jr 47-48",         "Sl 142"],
+        27: ["Gl 2",          "Jr 49-50",         "Sl 143"],
+        28: ["Gl 3.1-20",     "Jr 51-52",         "Sl 144"],
+        29: ["Gl 3.21-4.20",  "Lm 1-2",           "Sl 145"],
+        30: ["Gl 4.21-31",    "Lm 3-4",           "Sl 146"]
+      },
+      12: {
+        1:  ["Gl 5.1-15",     "Lm 5",             "Sl 147"],
+        2:  ["Gl 5.16-26",    "Ez 1",             "Sl 148"],
+        3:  ["Gl 6",          "Ez 2-3",           "Sl 149"],
+        4:  ["Ef 1",          "Ez 4-5",           "Sl 150"],
+        5:  ["Ef 2",          "Ez 6-7",           "Is 40"],
+        6:  ["Ef 3",          "Ez 8-9",           "Is 41"],
+        7:  ["Ef 4.1-16",     "Ez 10-11",         "Is 42"],
+        8:  ["Ef 4.17-32",    "Ez 12-13",         "Is 43"],
+        9:  ["Ef 5.1-20",     "Ez 14-15",         "Is 44"],
+        10: ["Ef 5.21-33",    "Ez 16",            "Is 45"],
+        11: ["Ef 6",          "Ez 17",            "Is 46"],
+        12: ["Fp 1.1-11",     "Ez 18",            "Is 47"],
+        13: ["Fp 1.12-30",    "Ez 19",            "Is 48"],
+        14: ["Fp 2.1-11",     "Ez 20",            "Is 49"],
+        15: ["Fp 2.12-30",    "Ez 21-22",         "Is 50"],
+        16: ["Fp 3",          "Ez 23",            "Is 51"],
+        17: ["Fp 4",          "Ez 24",            "Is 52"],
+        18: ["Cl 1.1-23",     "Ez 25-26",         "Is 53"],
+        19: ["Cl 1.24-2.19",  "Ez 27-28",         "Is 54"],
+        20: ["Cl 2.20-3.17",  "Ez 29-30",         "Is 55"],
+        21: ["Cl 3.18-4.18",  "Ez 31-32",         "Is 56"],
+        22: ["Lc 1.1-25",     "Ez 33",            "Is 57"],
+        23: ["Lc 1.26-56",    "Ez 34",            "Is 58"],
+        24: ["Lc 1.57-80",    "Ez 35-36",         "Is 59"],
+        25: ["Lc 2.1-20",     "Ez 37",            "Is 60"],
+        26: ["Lc 2.21-52",    "Ez 38-39",         "Is 61"],
+        27: ["Lc 3.1-20",     "Ez 40-41",         "Is 62"],
+        28: ["Lc 3.21-38",    "Ez 42-43",         "Is 63"],
+        29: ["Lc 4.1-30",     "Ez 44-45",         "Is 64"],
+        30: ["Lc 4.31-44",    "Ez 46-47",         "Is 65"],
+        31: ["Lc 5.1-26",     "Ez 48",            "Is 66"]
+      }
+    };
+
+    function safeStorageGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
+    function safeStorageSet(key, val) { try { localStorage.setItem(key, val); } catch {} }
+    function loadJSON(key, fallback) { try { const r = safeStorageGet(key); return r ? JSON.parse(r) : fallback; } catch { return fallback; } }
+    function saveJSON(key, val) { safeStorageSet(key, JSON.stringify(val)); }
+
+    function getAllDates2027() {
+      const dates = [];
+      const cur = new Date(2027, 0, 1);
+      while (cur.getFullYear() === 2027) {
+        dates.push(`${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, "0")}-${String(cur.getDate()).padStart(2, "0")}`);
+        cur.setDate(cur.getDate() + 1);
+      }
+      return dates;
+    }
+
+    const ALL_DATES = getAllDates2027();
+
+    function getDayReadings(dateStr) {
+      const [, m, d] = dateStr.split("-").map(Number);
+      return (PLAN_DATA[m] && PLAN_DATA[m][d]) ? PLAN_DATA[m][d] : ["Lc 5.27-39", "Gn 1-2", "Sl 1"];
+    }
+
+    let currentDate = "2027-01-01";
+    const progress = loadJSON(STORAGE_KEYS.progress, {});
+    const notes = loadJSON(STORAGE_KEYS.notes, {});
+    const questions = loadJSON(STORAGE_KEYS.questions, []);
+    let studiesCache = loadJSON(STORAGE_KEYS.studiesCache, []);
+    let studiesFilterMode = "day";
+
+    const el = {
+      themeToggle: document.getElementById("themeToggle"),
+      versionSelect: document.getElementById("versionSelect"),
+      datePicker: document.getElementById("datePicker"),
+      prevDayBtn: document.getElementById("prevDayBtn"),
+      nextDayBtn: document.getElementById("nextDayBtn"),
+      daysGrid: document.getElementById("daysGrid"),
+      progressBar: document.getElementById("progressBar"),
+      progressLabel: document.getElementById("progressLabel"),
+      dayTitle: document.getElementById("dayTitle"),
+      dayDateLabel: document.getElementById("dayDateLabel"),
+      readingList: document.getElementById("readingList"),
+      noteInput: document.getElementById("noteInput"),
+      noteSavedAt: document.getElementById("noteSavedAt"),
+      noteStatus: document.getElementById("noteStatus"),
+      shareNoteBtn: document.getElementById("shareNoteBtn"),
+      copyNoteBtn: document.getElementById("copyNoteBtn"),
+      clearNoteBtn: document.getElementById("clearNoteBtn"),
+      noteChips: document.getElementById("noteChips"),
+      questionPassage: document.getElementById("questionPassage"),
+      questionInput: document.getElementById("questionInput"),
+      sendQuestionBtn: document.getElementById("sendQuestionBtn"),
+      questionStatus: document.getElementById("questionStatus"),
+      questionHistory: document.getElementById("questionHistory"),
+      studiesList: document.getElementById("studiesList"),
+      filterDayStudiesBtn: document.getElementById("filterDayStudiesBtn"),
+      filterAllStudiesBtn: document.getElementById("filterAllStudiesBtn")
+    };
+
+    function formatDateBR(dateStr) { const [y, m, d] = dateStr.split("-"); return `${d}/${m}/${y}`; }
+    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c])); }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      safeStorageSet(STORAGE_KEYS.theme, theme);
+      el.themeToggle.textContent = theme === "dark" ? "Tema claro" : "Tema escuro";
+    }
+
+    function updateAnnualProgress() {
+      let done = 0;
+      const total = ALL_DATES.length * 3;
+      ALL_DATES.forEach((d) => { done += (progress[d] || [false, false, false]).filter(Boolean).length; });
+      const pct = Math.round((done / total) * 100);
+      el.progressBar.style.width = `${pct}%`;
+      el.progressLabel.textContent = `${pct}% concluído (${done}/${total} leituras)`;
+    }
+
+    function renderMonthGrid() {
+      const [y, m] = currentDate.split("-");
+      el.daysGrid.innerHTML = "";
+      ALL_DATES.filter((d) => d.startsWith(`${y}-${m}-`)).forEach((d) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-cell" + (d === currentDate ? " active" : "");
+        const arr = progress[d] || [false, false, false];
+        if (arr.every(Boolean)) btn.classList.add("done");
+        btn.textContent = Number(d.split("-")[2]);
+        if (notes[d]?.text?.trim()) {
+          const dot = document.createElement("span");
+          dot.className = "note-dot";
+          btn.appendChild(dot);
+        }
+        btn.addEventListener("click", () => { currentDate = d; renderAll(); });
+        el.daysGrid.appendChild(btn);
+      });
+    }
+
+    function renderDay() {
+      el.datePicker.value = currentDate;
+      const readings = getDayReadings(currentDate);
+      const dayIdx = ALL_DATES.indexOf(currentDate) + 1;
+      el.dayTitle.textContent = `Dia ${dayIdx} de ${ALL_DATES.length}`;
+      el.dayDateLabel.textContent = formatDateBR(currentDate);
+      const dayProgress = progress[currentDate] || [false, false, false];
+      el.readingList.innerHTML = "";
+      el.questionPassage.innerHTML = "";
+
+      readings.forEach((ref, idx) => {
+        const row = document.createElement("div");
+        row.className = "reading-item";
+        const label = document.createElement("label");
+        label.className = "reading-left";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = Boolean(dayProgress[idx]);
+        const span = document.createElement("span");
+        span.className = "reading-ref" + (cb.checked ? " done" : "");
+        span.textContent = ref;
+        cb.addEventListener("change", () => {
+          const next = [...(progress[currentDate] || [false, false, false])];
+          next[idx] = cb.checked;
+          progress[currentDate] = next;
+          saveJSON(STORAGE_KEYS.progress, progress);
+          span.classList.toggle("done", cb.checked);
+          updateAnnualProgress();
+          renderMonthGrid();
+        });
+        label.append(cb, span);
+
+        const link = document.createElement("a");
+        link.className = "btn btn-sm";
+        const vid = YOUVERSION_VERSION_ID[el.versionSelect.value] || "212";
+        link.href = `https://www.bible.com/search/bible?query=${encodeURIComponent(ref)}&version_id=${vid}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = `Abrir (${el.versionSelect.value})`;
+        row.append(label, link);
+        el.readingList.appendChild(row);
+
+        const opt = document.createElement("option");
+        opt.value = ref;
+        opt.textContent = ref;
+        el.questionPassage.appendChild(opt);
+      });
+
+      el.noteInput.value = notes[currentDate]?.text || "";
+      el.noteSavedAt.textContent = notes[currentDate]?.updatedAt ? `Salvo em ${notes[currentDate].updatedAt}` : "Salvo localmente";
+      el.noteStatus.textContent = "";
+    }
+
+    function renderQuestionHistory() {
+      el.questionHistory.innerHTML = questions.length
+        ? questions.slice(0, 10).map((q) => `<div class="history-item"><strong>${formatDateBR(q.date)} • ${escapeHtml(q.passage)} (${escapeHtml(q.version)})</strong><br>${escapeHtml(q.question)}</div>`).join("")
+        : '<p class="muted">Nenhuma dúvida enviada ainda neste aparelho.</p>';
+    }
+
+    function shiftDay(delta) {
+      const next = ALL_DATES.indexOf(currentDate) + delta;
+      if (next >= 0 && next < ALL_DATES.length) { currentDate = ALL_DATES[next]; renderAll(); }
+    }
+
+    applyTheme(safeStorageGet(STORAGE_KEYS.theme) || "light");
+    el.versionSelect.value = safeStorageGet(STORAGE_KEYS.version) || "ARC";
+    el.versionSelect.addEventListener("change", () => { safeStorageSet(STORAGE_KEYS.version, el.versionSelect.value); renderDay(); });
+    el.themeToggle.addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+    el.prevDayBtn.addEventListener("click", () => shiftDay(-1));
+    el.nextDayBtn.addEventListener("click", () => shiftDay(1));
+    el.datePicker.addEventListener("change", () => { if (ALL_DATES.includes(el.datePicker.value)) { currentDate = el.datePicker.value; renderAll(); } });
+
+    el.noteInput.addEventListener("input", () => {
+      const nowStr = new Date().toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
+      notes[currentDate] = { text: el.noteInput.value, updatedAt: nowStr };
+      saveJSON(STORAGE_KEYS.notes, notes);
+      el.noteSavedAt.textContent = `Salvo em ${nowStr}`;
+      renderMonthGrid();
+    });
+
+    el.noteChips.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-prompt]");
+      if (!btn) return;
+      el.noteInput.value += (el.noteInput.value.trim() ? "\n\n" : "") + btn.dataset.prompt + " ";
+      el.noteInput.dispatchEvent(new Event("input"));
+      el.noteInput.focus();
+    });
+
+    el.copyNoteBtn.addEventListener("click", async () => {
+      if (!el.noteInput.value.trim()) return;
+      await navigator.clipboard.writeText(el.noteInput.value.trim());
+      el.noteStatus.textContent = "Anotação copiada!";
+      el.noteStatus.className = "status-ok";
+    });
+
+    el.shareNoteBtn.addEventListener("click", async () => {
+      const text = el.noteInput.value.trim();
+      if (!text) { el.noteStatus.textContent = "Escreva uma anotação antes de compartilhar."; el.noteStatus.className = "status-err"; return; }
+      const payload = `Bíblia 365 (Jovens 2027) — ${formatDateBR(currentDate)}\n\n${text}`;
+      if (navigator.share) { try { await navigator.share({ title: `Anotação ${formatDateBR(currentDate)}`, text: payload }); } catch {} }
+      else { await navigator.clipboard.writeText(payload); el.noteStatus.textContent = "Copiado para compartilhar!"; el.noteStatus.className = "status-ok"; }
+    });
+
+    let clearConfirm = false;
+    el.clearNoteBtn.addEventListener("click", () => {
+      if (!clearConfirm) { clearConfirm = true; el.clearNoteBtn.textContent = "Confirmar limpeza?"; setTimeout(() => { clearConfirm = false; el.clearNoteBtn.textContent = "Limpar"; }, 3500); return; }
+      clearConfirm = false; el.clearNoteBtn.textContent = "Limpar"; el.noteInput.value = ""; delete notes[currentDate];
+      saveJSON(STORAGE_KEYS.notes, notes); el.noteSavedAt.textContent = "Salvo localmente"; el.noteStatus.textContent = "Anotação limpa."; el.noteStatus.className = "status-ok"; renderMonthGrid();
+    });
+
+    el.sendQuestionBtn.addEventListener("click", async () => {
+      const questionText = el.questionInput.value.trim();
+      if (!questionText) { el.questionStatus.textContent = "Escreva sua dúvida antes de enviar."; el.questionStatus.className = "status-err"; return; }
+      const payload = { plan: PLAN_NAME, date: currentDate, version: el.versionSelect.value, passage: el.questionPassage.value, question: questionText };
+      el.sendQuestionBtn.disabled = true;
+      el.questionStatus.textContent = "Enviando...";
+      el.questionStatus.className = "muted";
+      try {
+        await fetch(SHEET_WEBHOOK_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+        questions.unshift(payload);
+        saveJSON(STORAGE_KEYS.questions, questions);
+        el.questionInput.value = "";
+        el.questionStatus.textContent = "Dúvida enviada com sucesso!";
+        el.questionStatus.className = "status-ok";
+        renderQuestionHistory();
+      } catch {
+        el.questionStatus.textContent = "Erro ao enviar. Verifique sua conexão e a URL do script.";
+        el.questionStatus.className = "status-err";
+      } finally {
+        el.sendQuestionBtn.disabled = false;
+      }
+    });
+
+    function renderStudies() {
+      const filtered = studiesFilterMode === "all"
+        ? studiesCache
+        : studiesCache.filter((s) => !s.date || s.date.toLowerCase() === "geral" || s.date === currentDate);
+
+      el.filterDayStudiesBtn.classList.toggle("btn-primary", studiesFilterMode === "day");
+      el.filterAllStudiesBtn.classList.toggle("btn-primary", studiesFilterMode === "all");
+
+      if (!filtered.length) {
+        el.studiesList.innerHTML = '<p class="muted">Nenhum conteúdo publicado para este filtro ainda.</p>';
+        return;
+      }
+
+      el.studiesList.innerHTML = filtered.map((s) => {
+        const tag = (!s.date || s.date.toLowerCase() === "geral") ? "Geral" : formatDateBR(s.date);
+        const header = [tag, s.passage, s.title].filter(Boolean).map(escapeHtml).join(" • ");
+        return `<div class="history-item"><strong>${header}</strong><br>${escapeHtml(s.content).replace(/\n/g, "<br>")}</div>`;
+      }).join("");
+    }
+
+    async function loadStudies() {
+      renderStudies();
+      try {
+        const res = await fetch(`${SHEET_WEBHOOK_URL}?mode=studies`);
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.studies)) {
+          studiesCache = data.studies;
+          saveJSON(STORAGE_KEYS.studiesCache, studiesCache);
+          renderStudies();
+        }
+      } catch {
+        // Mantém o cache local caso esteja sem internet
+      }
+    }
+
+    el.filterDayStudiesBtn.addEventListener("click", () => { studiesFilterMode = "day"; renderStudies(); });
+    el.filterAllStudiesBtn.addEventListener("click", () => { studiesFilterMode = "all"; renderStudies(); });
+
+    function renderAll() { updateAnnualProgress(); renderMonthGrid(); renderDay(); renderQuestionHistory(); renderStudies(); }
+    renderAll();
+    loadStudies();
+  </script>
+</body>
+</html>
